@@ -90,3 +90,58 @@ Azure service at the image.
 - CORS isn't configured yet — fine for same-origin (UI served by the
   same FastAPI app), but if the UI is ever split onto a different
   domain, add `fastapi.middleware.cors.CORSMiddleware`.
+
+# RAG Docker Azure Pipeline
+
+An end-to-end Retrieval-Augmented Generation (RAG) application for document-based intelligent question answering.
+
+## Technologies Used
+
+- Python
+- FastAPI
+- Sentence Transformers
+- Pinecone Vector Database
+- Groq LLM
+- Docker
+- Microsoft Azure
+
+## Project Workflow
+
+Document Upload
+      ↓
+Document Loading
+      ↓
+Text Splitting
+      ↓
+Sentence Transformer Embeddings
+      ↓
+Pinecone Vector Database
+      ↓
+Relevant Document Retrieval
+      ↓
+Groq LLM
+      ↓
+Final Answer
+
+## Deployment
+
+The application is containerized using Docker and successfully deployed on Microsoft Azure.
+
+## Features
+
+- Document upload
+- Text extraction and chunking
+- Semantic embeddings
+- Vector similarity search
+- RAG-based question answering
+- FastAPI REST API
+- Docker containerization
+- Azure deployment
+
+## Status
+
+✅ Local Docker deployment completed  
+✅ RAG retrieval and answer generation working  
+✅ Pinecone integration completed  
+✅ Groq LLM integration completed  
+✅ Azure deployment completed
