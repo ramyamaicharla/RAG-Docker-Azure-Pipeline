@@ -14,13 +14,28 @@ from typing import List, Dict
 
 class TextSplitter:
     def __init__(self, chunk_size: int = 500, chunk_overlap: int = 50):
+        if chunk_size <= 0:
+            raise ValueError("chunk_size must be a positive integer.")
+        if chunk_overlap < 0:
+            raise ValueError("chunk_overlap must be non-negative.")
+        if chunk_overlap >= chunk_size:
+            raise ValueError("chunk_overlap must be smaller than chunk_size.")
+
         self.chunk_size = chunk_size
         self.chunk_overlap = chunk_overlap
         # Order matters: try to split on paragraph, then sentence, then word.
         self.separators = ["\n\n", "\n", ". ", " ", ""]
 
     def _split_text(self, text: str) -> List[str]:
-        return self._recursive_split(text, self.separators)
+        chunks = self._recursive_split(text, self.separators)
+        if self.chunk_overlap > 0 and len(chunks) > 1:
+            overlapped = [chunks[0]]
+            for i in range(1, len(chunks)):
+                max_overlap = min(self.chunk_overlap, max(0, self.chunk_size - len(chunks[i])))
+                prev_tail = chunks[i - 1][-max_overlap:] if max_overlap > 0 else ""
+                overlapped.append(prev_tail + chunks[i])
+            return overlapped
+        return chunks
 
     def _recursive_split(self, text: str, separators: List[str]) -> List[str]:
         if len(text) <= self.chunk_size:
@@ -32,11 +47,10 @@ class TextSplitter:
         if separator == "":
             # Base case: hard split by character length
             chunks = []
-            start = 0
-            while start < len(text):
-                end = start + self.chunk_size
-                chunks.append(text[start:end])
-                start = end - self.chunk_overlap
+            for start in range(0, len(text), self.chunk_size):
+                piece = text[start : start + self.chunk_size]
+                if piece.strip():
+                    chunks.append(piece)
             return chunks
 
         splits = text.split(separator)
@@ -48,7 +62,7 @@ class TextSplitter:
             if len(candidate) <= self.chunk_size:
                 current_chunk = candidate
             else:
-                if current_chunk:
+                if current_chunk and current_chunk.strip():
                     chunks.append(current_chunk)
                 if len(part) > self.chunk_size:
                     # Part itself is too big -> recurse with finer separators
@@ -57,16 +71,8 @@ class TextSplitter:
                 else:
                     current_chunk = part
 
-        if current_chunk:
+        if current_chunk and current_chunk.strip():
             chunks.append(current_chunk)
-
-        # Apply overlap between consecutive chunks
-        if self.chunk_overlap > 0 and len(chunks) > 1:
-            overlapped = [chunks[0]]
-            for i in range(1, len(chunks)):
-                prev_tail = chunks[i - 1][-self.chunk_overlap:]
-                overlapped.append(prev_tail + chunks[i])
-            return overlapped
 
         return chunks
 

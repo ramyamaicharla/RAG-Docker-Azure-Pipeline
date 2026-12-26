@@ -57,10 +57,14 @@ class RAGPipeline:
         loader = PDFLoader(source)
         documents = loader.load()
         print(f"      -> loaded {len(documents)} page(s) of text")
+        if not documents:
+            return 0
 
         print("[2/4] Splitting into chunks...")
         chunks = self.splitter.split_documents(documents)
         print(f"      -> created {len(chunks)} chunk(s)")
+        if not chunks:
+            return 0
 
         print("[3/4] Generating embeddings...")
         texts = [chunk["text"] for chunk in chunks]

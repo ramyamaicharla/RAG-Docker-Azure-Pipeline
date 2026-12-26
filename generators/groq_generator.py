@@ -22,7 +22,7 @@ class GroqGenerator:
     def __init__(
         self,
         api_key: str,
-        model: str = "openai/gpt-oss-120b",
+        model: str = "llama-3.3-70b-versatile",
         temperature: float = 0.2,
     ):
         if not api_key:
@@ -75,7 +75,7 @@ class GroqGenerator:
             messages=messages,
             temperature=self.temperature,
         )
-        return response.choices[0].message.content.strip()
+        return (response.choices[0].message.content or "").strip()
 
     def generate_stream(self, question: str, matches: List[Dict]):
         """

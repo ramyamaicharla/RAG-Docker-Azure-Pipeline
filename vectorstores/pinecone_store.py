@@ -7,6 +7,7 @@ chunk embeddings, and runs similarity search queries.
 Uses the modern Pinecone SDK (pinecone>=3.0) with serverless indexes.
 """
 
+import time
 import uuid
 from typing import List, Dict
 from pinecone import Pinecone, ServerlessSpec
@@ -33,6 +34,23 @@ class PineconeStore:
                 metric=metric,
                 spec=ServerlessSpec(cloud=cloud, region=region),
             )
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                desc = self.pc.describe_index(index_name)
+                if desc.status.get("ready", False):
+                    break
+                time.sleep(1)
+            else:
+                raise TimeoutError(
+                    f"Pinecone index '{index_name}' did not become ready within 60s."
+                )
+        else:
+            desc = self.pc.describe_index(index_name)
+            if desc.dimension != dimension:
+                raise ValueError(
+                    f"Pinecone index '{index_name}' has dimension {desc.dimension}, "
+                    f"but embedding model produces dimension {dimension}."
+                )
 
         self.index = self.pc.Index(index_name)
 
@@ -42,14 +60,19 @@ class PineconeStore:
             chunks: [{"text": ..., "metadata": {...}}, ...]
             embeddings: list of vectors, same length/order as chunks
         """
+        if not chunks:
+            return 0
+
         vectors = []
         for chunk, embedding in zip(chunks, embeddings):
+            meta = chunk["metadata"]
+            vector_key = f"{meta.get('source', '')}::p{meta.get('page', 0)}::c{meta.get('chunk_id', 0)}"
             vectors.append(
                 {
-                    "id": str(uuid.uuid4()),
+                    "id": str(uuid.uuid5(uuid.NAMESPACE_DNS, vector_key)),
                     "values": embedding,
                     "metadata": {
-                        **chunk["metadata"],
+                        **meta,
                         "text": chunk["text"],
                     },
                 }

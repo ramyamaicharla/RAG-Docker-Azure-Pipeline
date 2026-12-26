@@ -25,7 +25,6 @@ class Config:
     EMBEDDING_MODEL_NAME: str = os.getenv(
         "EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2"
     )
-    EMBEDDING_DIMENSION: int = int(os.getenv("EMBEDDING_DIMENSION", "384"))
 
     # ---------------- Text splitting ----------------
     CHUNK_SIZE: int = int(os.getenv("CHUNK_SIZE", "500"))
@@ -49,11 +48,15 @@ class Config:
                 "PINECONE_API_KEY is not set. Add it to a .env file or "
                 "export it as an environment variable."
             )
+        if not cls.PINECONE_API_KEY.isascii():
+            raise ValueError("PINECONE_API_KEY contains non-ASCII characters.")
         if not cls.GROQ_API_KEY:
             raise ValueError(
                 "GROQ_API_KEY is not set. Add it to a .env file or "
                 "export it as an environment variable."
             )
+        if not cls.GROQ_API_KEY.isascii():
+            raise ValueError("GROQ_API_KEY contains non-ASCII characters.")
 
 
 config = Config()

@@ -265,9 +265,25 @@
   fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
 
   function handleFiles(fileListObj) {
-    selectedFiles = Array.from(fileListObj).filter(f => f.name.toLowerCase().endsWith('.pdf'));
-    fileListEl.innerHTML = selectedFiles.map(f => `<div>${f.name}</div>`).join('');
+    const allFiles = Array.from(fileListObj);
+    selectedFiles = allFiles.filter(f => f.name.toLowerCase().endsWith('.pdf'));
+    fileListEl.innerHTML = selectedFiles.map(f => `<div>${escapeHtml(f.name)}</div>`).join('');
     ingestBtn.disabled = selectedFiles.length === 0;
+    if (allFiles.length > 0 && selectedFiles.length < allFiles.length) {
+      ingestStatus.className = 'status err';
+      ingestStatus.textContent = 'Only PDF files are supported; non-PDF files were ignored.';
+    } else {
+      ingestStatus.textContent = '';
+    }
+  }
+
+  async function parseResponse(res) {
+    const text = await res.text();
+    try {
+      return JSON.parse(text);
+    } catch {
+      return { detail: text || `HTTP ${res.status}` };
+    }
   }
 
   ingestBtn.addEventListener('click', async () => {
@@ -281,15 +297,17 @@
 
     try {
       const res = await fetch('/api/ingest', { method: 'POST', body: formData });
-      const data = await res.json();
+      const data = await parseResponse(res);
       if (!res.ok) throw new Error(data.detail || 'Ingestion failed');
       ingestStatus.className = 'status ok';
       ingestStatus.textContent = `Indexed ${data.chunks_indexed} chunk(s) from ${data.files.join(', ')}.`;
+      selectedFiles = [];
+      fileInput.value = '';
+      fileListEl.innerHTML = '';
     } catch (err) {
       ingestStatus.className = 'status err';
       ingestStatus.textContent = 'Error: ' + err.message;
-    } finally {
-      ingestBtn.disabled = false;
+      ingestBtn.disabled = selectedFiles.length === 0;
     }
   });
 
@@ -312,7 +330,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question })
       });
-      const data = await res.json();
+      const data = await parseResponse(res);
       if (!res.ok) throw new Error(data.detail || 'Request failed');
 
       updateAnswer(pendingId, data.answer, data.sources);
